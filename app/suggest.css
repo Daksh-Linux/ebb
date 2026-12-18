@@ -1,0 +1,70 @@
+/* The permanent start-page bar shares sizing and controls with the overlay. */
+.home #controls{
+  --bar-height:86px;--muted:var(--quiet);--highlight:var(--focusColor);--soft:var(--quiet);
+  position:fixed;inset:7px auto auto 50%;transform:translateX(-50%);width:min(1200px,100vw - 18px);
+  display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;
+  color:var(--foreground);box-shadow:0 5px 24px #020b211f,inset 0 1px #fff1;
+}
+.home #controls .mark{position:absolute;left:10px;top:10px;width:27px;height:24px;cursor:move}
+.home #controls .sail{width:26px;height:24px}
+[data-theme=light] .home #controls .sail path:first-of-type{fill:#28477d}
+[data-theme=light] .home #controls .sail path:last-of-type{fill:#528ad4}
+[data-theme=light] .home #controls .sail circle{fill:#ed9d58}
+.home #controls #bar{padding-left:44px}
+[data-tab-place=above] .home #controls{flex-direction:column-reverse}
+[data-tab-place=above] .home #controls .mark{top:7px}
+[data-tab-place=above] .home #controls #bar{padding-left:8px}
+.home #controls #tabRow{margin-left:7px;padding-left:0;justify-content:center}
+[data-tab-place=above] .home #controls #tabRow{margin-left:44px}
+[data-tab-align=left] .home #controls #tabRow{justify-content:flex-start}
+:is([data-tab-align=left],[data-tab-width=compact],[data-tab-width=wide]) .home #tabStrip:has(.stripTab:nth-child(2)){
+  max-width:calc(var(--tab-count,1) * (var(--maxTab) + 4px) - 4px);
+}
+.home #panel.right:not(.settings){top:101px;right:max(10px,50vw - 599px);max-height:calc(100vh - 111px)}
+.home #panel.right.settings{top:101px;max-height:calc(100vh - 116px)}
+.home #panel.right.library{width:min(350px,100vw - 24px)}
+@media(max-height:565px){
+  .home #panel.right.settings{top:10px;max-height:calc(100vh - 20px)}
+  .home #home .center{top:max(195px,46%)}
+  .home #player{max-height:calc(100vh - 112px);overflow:auto}
+}
+@media(max-height:410px){.home #home .center{top:154px}.home #home #timebox{display:none}}
+@media(max-width:390px){.home #bar #reload{display:none}}
+/* One list for whichever field owns the current edit. */
+#suggestList{
+  position:fixed;z-index:16;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  background:var(--surface);color:var(--foreground);border:1px solid var(--lineColor);
+  border-radius:var(--panelRadius);padding:5px;box-shadow:0 12px 36px #010b2426,0 2px 8px #0001;
+  text-align:left;user-select:none;
+}
+.overlay #suggestList{box-shadow:0 5px 22px #06143226}
+#suggestList .suggestRow{
+  display:flex;align-items:center;gap:11px;border-radius:var(--tabRadius);height:39px;
+  padding:0 11px;white-space:nowrap;font-size:13.5px;cursor:pointer;
+}
+#suggestList .suggestRow:hover{background:var(--over)}
+#suggestList .suggestRow[aria-selected=true]{background:var(--activeFill);color:var(--activeText)}
+.suggestRow .icon,.suggestRow img{flex:none;width:17px;height:17px;color:var(--quiet)}
+.suggestRow .suggestText,.suggestRow .suggestDetail{overflow:hidden;text-overflow:ellipsis;min-width:0;unicode-bidi:plaintext}
+.suggestRow .suggestText{flex:0 1 auto;color:inherit}
+.suggestRow .suggestText strong{font-weight:650}
+.suggestRow .suggestDetail{color:var(--quiet);font-size:12px;flex:1}
+.suggestRow small{margin-left:auto;font-size:11.5px;color:var(--quiet);flex:none}
+.suggestRow .videoSite{display:grid;place-items:center;flex:none;width:17px;height:12px;background:#f03;border-radius:4px}
+.suggestRow .videoSite:after{content:"";width:0;height:0;border:3px solid transparent;border-left:5px solid white;border-right:0;margin-left:1px}
+.suggestRow .videoSite.musicSite{width:17px;height:17px;border-radius:50%;box-shadow:inset 0 0 0 2px #f03,inset 0 0 0 3px #ffffffcb}
+.suggestRow .pickHint{width:14px;height:14px;opacity:.6;transform:rotate(-45deg)}
+#suggestList.compact .suggestDetail,#suggestList.compact small{display:none}
+#suggestList.compact .suggestRow{gap:8px;padding:0 8px}
+#suggestList.compact .pickHint{margin-left:auto}
+#suggestList .suggestRow:only-child{height:38px}
+
+.overlay #controls .mark{position:absolute;left:10px;top:10px;width:27px;height:24px;cursor:move}
+.overlay #controls .sail{width:26px;height:24px}
+[data-theme=light] .overlay #controls .sail path:first-of-type{fill:#28477d}
+[data-theme=light] .overlay #controls .sail path:last-of-type{fill:#528ad4}
+[data-theme=light] .overlay #controls .sail circle{fill:#ed9d58}
+.overlay #controls #bar{padding-left:44px}
+[data-tab-place=above] .overlay #controls .mark{top:7px}
+[data-tab-place=above] .overlay #controls #bar{padding-left:8px}
+[data-tab-place=above] .overlay #controls #tabRow{margin-left:44px}

@@ -1,0 +1,12 @@
+/engine/
+/ebb.exe
+/work/
+*.pfx
+*.p12
+*.key
+*.pem
+.env*
+__pycache__/
+*.zip
+*.msix
+*.appinstaller*

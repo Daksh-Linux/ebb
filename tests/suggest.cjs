@@ -1,0 +1,91 @@
+const http=require('node:http'),assert=require('node:assert/strict'),fs=require('node:fs');
+module.exports=async({api,list,attach,wait})=>{
+ const {run,cmd,snap}=api;
+ const ok=(v,label)=>{assert.ok(v,label);console.log('PASS',label)};
+ async function until(f,ms=4200){let end=Date.now()+ms;do{try{let v=await f();if(v)return v}catch{}await wait(90)}while(Date.now()<end);return false}
+ const check=async(expr,label,p=api)=>ok(await until(()=>p.run(expr)),label);
+ async function key(p,k,v,mods=0){
+   for(const type of [k==='Enter'?'keyDown':'rawKeyDown','keyUp'])await p.cmd('Input.dispatchKeyEvent',{type,key:k,code:k==='l'?'KeyL':k,windowsVirtualKeyCode:v,nativeVirtualKeyCode:v,modifiers:mods,...(type==='keyDown'?{text:'\r',unmodifiedText:'\r'}:{})});
+   await wait(120);
+ }
+ const insert=async(p,text)=>{await p.cmd('Input.insertText',{text});await wait(210)};
+ const rect=async(p,sel)=>p.run("(()=>{const r=document.querySelector("+JSON.stringify(sel)+").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+ async function click(p,sel){
+   const point=await rect(p,sel);
+   for(const type of ['mousePressed','mouseReleased'])await p.cmd('Input.dispatchMouseEvent',{type,...point,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1});
+   await wait(280);
+ }
+ const size=async(width,height)=>{await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await wait(160)};
+ const clip=async(p,name,params)=>fs.writeFileSync('work/'+name+'.png',Buffer.from((await p.cmd('Page.captureScreenshot',{format:'png',clip:{scale:1,...params}})).data,'base64'));
+ const srv=http.createServer((q,r)=>{r.setHeader('Content-Type','text/html');r.end('<title>'+ (q.url==='/history'?'Evergreen Summit':'Ocean Reference') +'</title><h1>Browser test</h1>')});
+ await new Promise(resolve=>srv.listen(0,'127.0.0.1',resolve));srv.unref();
+ const base='http://127.0.0.1:'+srv.address().port;
+ const visible="suggestionsOpen()&&$('suggestList').clientHeight>100";
+ const matches="all('.suggestText').slice(0,2).map(n=>n.textContent).join(',')==='YouTube,YouMate'";
+ await size(1440,900);
+ await check("$('url')&&$('query')&&document.activeElement===$('query')&&$('tabRow').getBoundingClientRect().top>=$('bar').getBoundingClientRect().bottom-1",'Start page has an address bar, tabs and focused search');
+ await run("savePreferences({theme:'light',accent:'#63e0be'});request('new',{url:'"+base+"/read',active:false})");
+ await check("all('.stripTab').length===2&&document.body.innerText.includes('Ocean Reference')",'Live background tab displayed');
+ await run("$('query').focus();window.suggestRequests=0;const originalRequest=request;request=(a,b)=>{if(a==='suggest')suggestRequests++;return originalRequest(a,b)}");
+ await insert(api,'you');
+ await check(matches+'&&'+visible,'YouTube and YouMate in central search');
+ await snap('home12');
+ await run("savePreferences({onlineSuggestions:false})");
+ await run("$('query').select()");await insert(api,'you');
+ const count=await run('suggestRequests');await wait(450);
+ ok(await run('suggestRequests')===count,'Local setting does not send search text');
+ await key(api,'ArrowDown',40);
+ await check("$('query').getAttribute('aria-activedescendant')==='suggestion-0'&&$('suggestion-0').getAttribute('aria-selected')==='true'",'Down highlights first result');
+ await key(api,'Escape',27);
+ await check("!suggestionsOpen()&&$('query').value==='you'",'Escape closes the list and keeps typed text');
+ await key(api,'l',76,2);
+ await check("document.activeElement===$('url')",'Ctrl+L focuses homepage toolbar');
+ ok(!(await list()).some(t=>t.url.includes('/bar.html?')),'No second toolbar on home');
+ await insert(api,'you');
+ await check(matches+'&&'+visible,'Top address field suggestions');
+ await clip(api,'address12',{x:100,y:0,width:1240,height:425});
+ await size(415,672);
+ await check("!$('suggestList').hidden&&$('suggestList').getBoundingClientRect().right<=innerWidth&&$('suggestList').getBoundingClientRect().left>=0&&$('newTab').getBoundingClientRect().right<=innerWidth",'Narrow suggestions and plus fit');
+ await snap('small12');await size(1440,900);
+ await run("savePreferences({tabPlace:'above',theme:'dark'})");
+ await check("$('tabRow').getBoundingClientRect().bottom<=$('bar').getBoundingClientRect().top+1",'Tabs above address setting respected');
+ await run("savePreferences({tabPlace:'below',suggestions:false});$('url').select()");await insert(api,'you');
+ await check("!suggestionsOpen()",'Suggestion setting disables all results');
+ await run("savePreferences({suggestions:true,onlineSuggestions:true});$('url').select()");await insert(api,'http://127.0.0.1:8090/');
+ await wait(280);
+ ok(await run('suggestRequests')===count,'Local addresses bypass live service');
+ await run("$('url').select()");await insert(api,'weather london');
+ await check("suggestRequests>0",'Live search requires opt-in');
+ await wait(1500);
+ console.log('Provider',await run("all('.suggestText').map(x=>x.textContent).slice(0,5)"));
+ await run("savePreferences({onlineSuggestions:false});$('url').select()");await insert(api,'ocean');
+ await check("$('suggestion-0')?.innerText.includes('Switch to tab')",'Switch to tab result');
+ await click(api,'#suggestion-0');
+ const webTarget=await until(async()=>(await list()).find(t=>t.url===base+'/read'));
+ const web=await attach(webTarget);
+ await check("!document.hidden",'Click switches to matching open page',web);
+ await key(web,'l',76,2);
+ const bt=await until(async()=>(await list()).find(t=>t.url.includes('/bar.html?')));
+ const bar=await attach(bt);
+ await check("document.activeElement===$('url')",'Webpage address bar opens',bar);
+ await insert(bar,'you');
+ await check(matches+'&&'+visible,'Website dropdown is visible below tabs',bar);
+ await bar.snap('suggestOverlay12');
+ await bar.run("window.navigateResult='';const realRequest=request;request=(a,d)=>{if(a==='go'){navigateResult=d.url;return Promise.resolve()}return realRequest(a,d)}");
+ await key(bar,'ArrowDown',40);await key(bar,'Enter',13);
+ await check("navigateResult.startsWith('https://www.youtube.com')",'Keyboard activates suggested site',bar);
+ await web.cmd('Page.navigate',{url:base+'/history'});await wait(550);
+ await callActivate(api);
+ async function callActivate(p){await p.cmd('Page.bringToFront');await wait(500)}
+ await run("$('query').focus();$('query').select()");
+ await insert(api,'you');
+ await run("window.selection='';request=(a,b)=>{if(a==='go'){selection=b.url;return Promise.resolve()}return originalRequest(a,b)}");
+ await click(api,'#suggestion-1');
+ await check("selection==='https://www.google.com/search?q=YouMate'",'Click on YouMate searches using chosen engine');
+ await run("savePreferences({engine:'DuckDuckGo'});$('query').focus();$('query').select()");await insert(api,'you');
+ await key(api,'Enter',13);
+ console.log('Entered',await run("[selection,prefs.engine,$('query').value,document.activeElement.id]"));
+ await check("selection==='https://duckduckgo.com/?q=you'",'Plain Enter still searches exactly what was typed');
+ srv.close();
+};
+

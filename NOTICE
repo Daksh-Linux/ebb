@@ -1,0 +1,6 @@
+ebb for Windows
+Copyright 2026 ebb contributors
+
+Original ebb source code, build scripts, tests and documentation are licensed under Apache License 2.0. See LICENSE. This license does not grant trademark rights. The ebb marks, music and artwork are excluded from this code license. Verify permission before redistributing assets separately.
+
+Chromium and modified Chromium files retain their upstream notices and terms. See CHROMIUM-LICENSE, the pinned Chromium tree and chrome://credits for third-party notices. Adapted filter tables and selectors are under CC BY-SA 3.0. See FILTERS.md in the package or source/FILTERS.md in the repository. Other dependencies retain their own licenses.

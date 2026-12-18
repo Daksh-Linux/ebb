@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; connect-src 'self'; img-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>ebb controls</title><link rel="icon" href="ebb32.png"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="strip.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="suggest.css">
+<script defer src="suggest.js"></script>
+<script defer src="common.js"></script><script defer src="collections.js"></script>
+<script defer src="strip.js"></script><script defer src="bar.js"></script></head>
+<body class="overlay"><div id="controls" class="panel">
+    <div class="mark" title="Drag to move the window · Double-click to maximize or restore">
+      <svg viewBox="0 0 36 32" aria-hidden="true" class="sail"><circle cx="23" cy="7" r="5" fill="#ffd4ac"/><path fill="#fff" d="M0 17C13 -1 20 24 36 10C23 31 14 6 0 21Z"/><path fill="#ace1ff" d="M0 25C12 11 24 35 36 18C26 40 12 18 0 29Z"/></svg>
+    </div>
+<nav id="bar" aria-label="Browser controls">
+  <button data-action="back" data-icon="back" title="Back · Alt Left"></button>
+  <button data-action="forward" data-icon="forward" title="Forward · Alt Right" id="forward"></button>
+  <button id="reload" data-action="reload" data-icon="reload" title="Reload · Ctrl R"></button>
+  <form id="omnibox" autocomplete="off">
+    <button id="site" type="button" data-action="native" data-icon="globe" title="Site permissions and Chromium controls"></button>
+    <input id="url" aria-label="Web address" placeholder="Search or enter a web address" spellcheck="false" maxlength="32768" autocomplete="off">
+    <button type="button" data-action="star" id="star" data-icon="star" title="Bookmark · Ctrl D"></button>
+  </form>
+  <button data-action="music" id="barMusic" data-icon="music" title="Music · Ctrl M"></button>
+  <button data-action="menu" data-icon="more" title="Browser menu"></button>
+  <div class="divider"></div>
+  <div class="frameBtns"></div>
+</nav>
+<div id="tabRow" role="group" aria-label="Open tabs">
+  <button id="scrollLeft" title="Scroll tabs left" hidden></button>
+  <div id="tabStrip"></div>
+  <button id="scrollRight" title="Scroll tabs right" hidden></button>
+  <button id="newTab" data-action="new" data-icon="plus" title="New tab · Ctrl T"></button>
+</div>
+</div>
+
+<aside id="panel" class="panel" hidden>
+  <section id="library" hidden>
+    <div class="switch">
+      <button data-action="bookmarks">Bookmarks</button><button data-action="history">History</button>
+    </div>
+    <div id="rows"></div>
+    <button id="extra" data-action="allBookmarks">Open bookmark manager</button>
+  </section>
+  <section id="menu" hidden></section>
+  </aside><div id="note" role="status" hidden></div></body></html>

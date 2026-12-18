@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; connect-src 'self'; img-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>ebb</title><link rel="icon" href="ebb32.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="suggest.css">
+<script defer src="suggest.js"></script>
+<script defer src="common.js"></script><script defer src="collections.js"></script><script defer src="shared.js"></script><script defer src="panel.js"></script><script defer src="library.js"></script><script defer src="music.js"></script>
+<script defer src="draw.js"></script><script defer src="sound.js"></script></head><body class="side">
+  <div class="sidehead"><button data-action="new" data-icon="plus" title="New tab"></button>
+    <button id="searchToggle" data-action="search" data-icon="search" title="Search in a new tab" aria-expanded="false" aria-controls="sidebarSearch"></button><div class="space"></div>
+    <button data-icon="star" data-action="bookmarks" title="Bookmarks"></button>
+    <button data-icon="clock" data-action="history" title="History"></button>
+    <button data-icon="extension" data-action="extensions" title="Extensions"></button>
+    <button data-icon="full" data-action="full" title="Full screen · F11"></button>
+  </div>
+  <section id="sidebarSearch" hidden>
+    <form id="search"><i data-icon="search"></i><input id="query" autocomplete="off" placeholder="Search or enter address" aria-label="Search or enter address"></form>
+  </section>
+<aside id="player" class="panel player">
+  <div class="heading"><h2>Music</h2><div class="space"></div>
+    <button data-action="hidePlayer" data-icon="x" title="Hide sidebar · Ctrl M"></button>
+  </div>
+  <button id="visual" title="Change visualizer" data-action="visual"><canvas id="spectrum" width="672" height="224" aria-label="Live audio spectrum"></canvas></button>
+  <div class="track"></div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Track position">
+  <div class="times"><span id="elapsed">0:00</span><span id="duration"></span></div>
+  <div class="transport">
+    <button data-action="repeat" id="repeat" data-icon="repeat" title="Repeat track"></button>
+    <button data-action="previous" data-icon="prev" title="Previous track"></button>
+    <button class="round play" data-action="play" data-icon="play" title="Play · Ctrl Shift Space"></button>
+    <button data-action="skip" data-icon="next" title="Next track"></button>
+    <button data-action="add" data-icon="add" title="Add audio files"></button>
+  </div>
+  <div class="volume"><button data-icon="volume" id="volumeIcon" data-action="silence" title="Mute music"></button><input id="volume" type="range" min="0" max="100" aria-label="Music volume"></div>
+  <div id="queue"></div>
+  <button class="files" data-action="add"><i data-icon="plus"></i>Add local music</button>
+  <input type="file" id="files" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden>
+</aside>
+<div id="note" class="panel" role="status" hidden></div>
+</body></html>

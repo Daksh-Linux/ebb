@@ -1,0 +1,31 @@
+html,body.overlay{height:100%;background:transparent;color-scheme:normal}
+body.overlay{--bar-height:86px;--frame:#151e30;--muted:#b6c3d8;--line:#e1edff1c;--highlight:#b9d4ff;--soft:#adbbd1;color:#edf3fd}
+#controls{position:absolute;inset:0 0 auto;height:var(--bar-height);z-index:3;overflow:hidden;border-radius:17px;border:1px solid #36435a;background:linear-gradient(175deg,#1b263a,#141c2d 87%);box-shadow:inset 0 1px #ffffff09}
+#bar{height:46px;padding:1px 7px 0 9px;gap:1px}
+#bar .divider{margin:0 7px;height:15px;background:#dce6ff26}
+#bar button{height:31px;width:32px;min-width:0;padding:0;border-radius:9px;color:#e0e9fa}
+#bar button:disabled{opacity:.36}
+#bar .icon{width:18px;height:18px}
+#bar .frameBtns button{width:33px}
+#bar .frameBtns .icon{width:15px;height:15px}
+#bar .frameBtns button:last-child .icon{width:17px;height:17px}
+#bar .frameBtns button:last-child:hover{background:#cf4056;color:white}
+#omnibox{height:33px;flex:1;min-width:70px;padding:0 2px;border-radius:11px;margin:0 10px;gap:4px;color:#dae3f4;background:#080f1e75;box-shadow:inset 0 0 0 1px #cbdcff1c,0 1px #ffffff06;transition:box-shadow .16s,background .16s}
+#omnibox:focus-within{box-shadow:inset 0 0 0 1px #9fbff4b5,0 0 0 2px #78a7ff13;background:#10192b}
+#url{width:0;flex:1;min-width:0;height:100%;padding:0;color:#f4f7fd;font-size:13.5px;user-select:text}
+#url::selection{background:#435e87}
+#url::placeholder{color:var(--soft)}
+#bar #site,#bar #star{color:var(--muted);width:29px;height:27px;border-radius:8px}
+#bar #site .icon{width:15px;height:15px}
+#bar #star .icon{width:16px;height:16px}
+#star.active .icon{fill:#ffd293;color:#ffd293}
+#bar button[aria-expanded=true]{color:#fff;background:#e2ebff19}
+body.overlay #panel{left:auto;right:1px;top:calc(var(--bar-height) + 8px);max-height:calc(100vh - var(--bar-height) - 14px);width:min(292px,calc(100vw - 2px));border:1px solid #35445d;box-shadow:0 6px 18px #050c201a;background:var(--frame);border-radius:15px;padding:7px}
+body.overlay #panel.library{width:min(340px,calc(100vw - 2px))}
+body.overlay #library #rows{max-height:calc(100vh - var(--bar-height) - 142px)}
+body.overlay #menu button{height:34px;font-size:13px}
+body.overlay #note{top:calc(var(--bar-height) + 10px);bottom:auto;left:50%;background:var(--frame);padding:10px 16px;border-radius:21px}
+@media(max-width:765px){#bar{padding:0 5px;gap:0}#bar button,#bar .frameBtns button{width:28px}#bar .divider{margin:0 4px}#omnibox{margin:0 5px}}
+@media(max-width:565px){#bar .divider,#forward,#barMusic{display:none}#bar{padding:0 4px}#omnibox{min-width:55px;gap:0}}
+@media(max-width:440px){#bar .frameBtns,#star{display:none}}
+@media(max-width:300px){#bar #reload,#site{display:none}}

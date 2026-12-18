@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; connect-src 'self'; img-src 'self' blob: data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>ebb</title><link rel="icon" href="ebb32.png"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bar.css"><link rel="stylesheet" href="strip.css"><link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="customize.css"><link rel="stylesheet" href="suggest.css">
+<script defer src="suggest.js"></script>
+<script defer src="common.js"></script><script defer src="collections.js"></script><script defer src="strip.js"></script><script defer src="shared.js"></script><script defer src="home.js"></script><script defer src="library.js"></script><script defer src="music.js"></script>
+<script defer src="draw.js"></script><script defer src="customize.js"></script></head><body class="home">
+<main id="home">
+  <div id="sky"></div><div id="tint"></div><canvas id="sparkles" aria-hidden="true"></canvas>
+  <header id="controls" class="panel">
+    <div class="mark" title="Drag to move the window · Double-click to maximize or restore">
+      <svg viewBox="0 0 36 32" aria-hidden="true" class="sail"><circle cx="23" cy="7" r="5" fill="#ffd4ac"/><path fill="#fff" d="M0 17C13 -1 20 24 36 10C23 31 14 6 0 21Z"/><path fill="#ace1ff" d="M0 25C12 11 24 35 36 18C26 40 12 18 0 29Z"/></svg>
+    </div>
+    <nav id="bar" aria-label="Browser controls">
+      <button data-action="back" data-icon="back" title="Back · Alt Left" disabled></button>
+      <button data-action="forward" data-icon="forward" title="Forward · Alt Right" id="forward" disabled></button>
+      <button id="reload" data-action="reload" data-icon="reload" title="Reload · Ctrl R"></button>
+      <form id="omnibox" autocomplete="off">
+        <button id="site" type="button" data-action="settings" data-icon="tune" title="Customize ebb"></button>
+        <input id="url" aria-label="Web address" placeholder="Search or enter a web address" spellcheck="false" maxlength="32768" autocomplete="off">
+        <button type="button" data-action="bookmarks" id="star" data-icon="star" title="Bookmarks · Ctrl Shift O"></button>
+      </form>
+      <button data-action="dock" id="barMusic" data-icon="music" title="Music sidebar · Ctrl M"></button>
+      <button data-icon="more" data-action="menu" title="Browser menu"></button>
+      <div class="divider"></div>
+      <div class="frameBtns"></div>
+    </nav>
+    <div id="tabRow" role="group" aria-label="Open tabs">
+      <button id="scrollLeft" title="Scroll tabs left" hidden></button>
+      <div id="tabStrip"></div>
+      <button id="scrollRight" title="Scroll tabs right" hidden></button>
+      <button id="newTab" data-action="new" data-icon="plus" title="New tab · Ctrl T"></button>
+    </div>
+  </header>
+  <section class="center">
+    <div id="timebox"><div class="clock"><span id="time"></span><span id="period"></span></div>
+      <div id="date"></div></div>
+    <form id="search" autocomplete="off">
+      <i data-icon="search"></i>
+      <input id="query" autofocus aria-label="Search or enter a web address" placeholder="Search or enter a web address" spellcheck="false" maxlength="8192" autocomplete="off">
+      <button type="submit" title="Go" data-icon="forward"></button>
+    </form>
+  </section>
+  <footer>
+    <button id="showMini" data-icon="music" data-action="music" title="Music · Ctrl M" hidden></button>
+    <div class="space"></div>
+    <button data-icon="tune" data-action="settings" title="Customize ebb"></button>
+    <button data-icon="full" data-action="full" title="Full screen · F11" class="fs"></button>
+  </footer>
+</main>
+
+<aside id="panel" class="panel" hidden>
+  <section id="library" hidden>
+    <div class="switch">
+      <button data-action="bookmarks">Bookmarks</button><button data-action="history">History</button>
+    </div>
+    <div id="rows"></div>
+    <button id="extra" data-action="allBookmarks">Open bookmark manager</button>
+  </section>
+  <section id="menu" hidden></section>
+  <section id="settings" role="region" aria-labelledby="settingsTitle" hidden>
+    <div class="heading"><h2 id="settingsTitle">Customize ebb</h2><button data-icon="x" data-action="dismiss" title="Close customization"></button></div>
+    <nav id="sections" aria-label="Customize"></nav>
+    <div id="options">
+      <div id="preview" aria-hidden="true">
+        <div class="mockFrame"><div class="mockBar"><i data-icon="back"></i><i data-icon="forward"></i><i data-icon="reload"></i><span>ebb<i data-icon="star"></i></span><i data-icon="music"></i><i data-icon="more"></i></div>
+        <div class="mockTabs"><span>New tab</span><span>Reading</span><span>Music</span><span>Notes</span><i data-icon="plus"></i></div></div>
+      </div>
+    </div>
+    <div id="prefFoot"><button id="resetPrefs">Reset defaults</button><button id="donePrefs" data-action="dismiss">Done</button></div>
+    <div id="confirmPrefs" hidden><p>Reset customization and speed settings? Your music, wallpaper, allowed sites, bookmarks and history will stay saved.</p>
+      <button id="keepPrefs">Cancel</button><button id="applyReset">Reset</button>
+    </div>
+    <input type="file" id="wallFile" accept="image/jpeg,image/png,image/webp" hidden>
+  </section>
+</aside>
+<aside id="miniPlayer" class="panel player" hidden>
+  <button class="round play" data-action="play" data-icon="play" title="Play · Ctrl Shift Space"></button>
+  <button id="trackInfo" data-action="expand" title="Open player and visualizer">
+    <span class="track"></span>
+    <canvas width="160" height="56" id="signal" aria-hidden="true"></canvas>
+  </button>
+  <button data-action="previous" data-icon="prev" title="Previous track"></button>
+  <button data-action="skip" data-icon="next" title="Next track"></button>
+  <div class="divider"></div>
+  <button data-icon="up" data-action="expand" title="Open player"></button>
+  <button data-action="hidePlayer" data-icon="x" class="onWeb" title="Hide player · Ctrl M"></button>
+</aside>
+<aside id="player" class="panel player" hidden>
+  <div class="heading"><h2>Music</h2><div class="space"></div>
+    <button data-action="dock" data-icon="dock" title="Keep beside webpages · Ctrl M"></button><button data-action="shrink" data-icon="down" title="Mini player"></button><button data-action="hidePlayer" data-icon="x" title="Hide player"></button>
+  </div>
+  <button id="visual" title="Change visualizer" data-action="visual"><canvas id="spectrum" width="672" height="224" aria-label="Live audio spectrum"></canvas></button>
+  <div class="track"></div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Track position">
+  <div class="times"><span id="elapsed">0:00</span><span id="duration"></span></div>
+  <div class="transport">
+    <button data-action="repeat" id="repeat" data-icon="repeat" title="Repeat track"></button>
+    <button data-action="previous" data-icon="prev" title="Previous track"></button>
+    <button class="round play" data-action="play" data-icon="play" title="Play · Ctrl Shift Space"></button>
+    <button data-action="skip" data-icon="next" title="Next track"></button>
+    <button data-action="add" data-icon="add" title="Add audio files"></button>
+  </div>
+  <div class="volume"><button data-icon="volume" id="volumeIcon" data-action="silence" title="Mute music"></button><input id="volume" type="range" min="0" max="100" aria-label="Music volume"></div>
+  <div id="queue"></div>
+  <button class="files" data-action="add"><i data-icon="plus"></i>Add local music</button>
+  <input type="file" id="files" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden>
+</aside>
+<div id="note" class="panel" role="status" hidden></div>
+</body></html>

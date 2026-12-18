@@ -1,0 +1,34 @@
+#tabRow{height:38px;display:flex;align-items:center;gap:3px;padding:0 7px 7px}
+#tabStrip{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;height:31px;min-width:0}
+.stripTab{position:relative;display:flex;align-items:center;flex:1 0 145px;min-width:0;isolation:isolate;border-radius:10px;color:#c4d0e4;transition:background-color .14s,color .14s,box-shadow .14s}
+.stripTab+.stripTab:before{content:"";position:absolute;left:-2.5px;width:1px;height:14px;background:#e0ebff26}
+.stripTab:is(.selected,:hover):before,.stripTab:is(.selected,:hover)+.stripTab:before{opacity:0}
+.stripTab:hover{background-color:#e6f0ff0e;color:white}
+.stripTab.selected{color:white;background:linear-gradient(180deg,#ffffff0a,transparent),#344360;box-shadow:inset 0 1px #e6f2ff16,inset 0 0 0 1px #dbe8ff08,0 1px 3px #060d1c44}
+#tabRow button{min-width:0;width:24px;height:24px;border-radius:7px;padding:0;color:inherit}
+#tabRow button:disabled{opacity:.25}
+#tabRow .icon{width:15px;height:15px}
+#tabRow #newTab{height:29px;width:31px;margin-left:1px;border-radius:9px;color:#e6efff}
+#tabRow #newTab .icon{height:19px;width:19px}
+#tabRow .pickTab{flex:1;height:100%;gap:8px;padding:0 28px;font-size:13px;line-height:18px;border-radius:10px;touch-action:pan-x;background:transparent}
+#tabRow .pickTab:focus-visible{outline:1.5px solid var(--highlight);outline-offset:-1.5px}
+.selected .pickTab{font-weight:550}
+.tabLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tabIcon,.tabIcon img{width:16px;height:16px;flex:none;display:grid;place-items:center;pointer-events:none}
+.tabIcon img{object-fit:contain}
+#tabRow .tabIcon .icon{width:15px;height:15px}
+.loading .tabIcon:empty:before{content:"";border:1.8px solid #aec7f040;border-top-color:#bad9ff;width:11px;height:11px;border-radius:50%;animation:roll .85s linear infinite}
+@keyframes roll{to{transform:rotate(360deg)}}
+#tabRow .closeTab,#tabRow .soundTab{position:absolute;top:5px;width:21px;height:21px;border-radius:6px}
+#tabRow .closeTab{right:5px;opacity:0;transition:opacity .12s,background-color .12s}
+#tabRow .soundTab{left:5px}
+#tabRow .closeTab .icon{width:13px;height:13px}
+#tabRow .stripTab.selected .closeTab{opacity:.78}
+#tabRow .stripTab:is(:hover,:focus-within) .closeTab{opacity:1}
+#tabRow .closeTab:hover{background-color:#ffffff24}
+.stripTab.dragged{background:#415574;opacity:.7}
+.stripTab.before:after,.stripTab.after:after{content:"";position:absolute;top:4px;bottom:4px;left:-3px;width:2px;background:var(--highlight);border-radius:1px}
+.stripTab.after:after{left:auto;right:-3px}
+@media(hover:none){#tabRow .closeTab{opacity:1}}
+@media(prefers-reduced-motion:reduce){.loading .tabIcon:empty:before{animation:none}#controls *{transition:none!important}}
+@media(max-width:565px){.stripTab{flex-basis:121px}#tabRow .pickTab{gap:5px;font-size:12px}}
