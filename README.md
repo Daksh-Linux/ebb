@@ -6,9 +6,9 @@ A Chromium-based browser for Windows that gives the page the whole window. Move 
 
 ![ebb in daylight mode with the tab bar above a coastal wallpaper](docs/daylight.webp)
 
-## 1.0.0-rc.1.1 · Windows x64
+## 1.0.0-rc.1.2 · Windows x64
 
-This source revision adds offline typing and provider-specific consent to RC1. The Windows launcher retains the RC1 version and profile for compatibility.
+This source revision includes offline typing, provider-specific consent and a fix for tabs bunching up on the start page. Under **Customize ebb → Tabs**, choose **Fill row** to spread tabs across the bar or **Left** for a shorter group. The Windows launcher retains the RC1 version and profile for compatibility.
 
 This is a **source-only prerelease** for developers. It includes the browser interface, launcher, tests and patch for Chromium 160.0.8195.45. Fetch Chromium separately using the pinned revision in the [build guide](source/BUILD.md). There is no public installer, APK or working browser update feed in this release. Use a maintained browser for sensitive activity.
 

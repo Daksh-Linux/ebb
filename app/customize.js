@@ -180,7 +180,7 @@ let openCustomization=function buildCustomization(){
   group('tabs','Tabs');
   heading('Tab width');
   buttons('tabWidth',['Compact','Standard','Wide']);
-  control('tabAlign','Start page alignment',['Left','Center']);
+  control('tabAlign','Start page layout',['Left','Fill row']);
   control('tabPlace','Tab position',['Below address','Above address']);
   control('closeMode','Close buttons',['Active & hover','Always','On hover']);
   control('tabIcons','Show site icons');

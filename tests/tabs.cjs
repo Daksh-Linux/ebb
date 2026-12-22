@@ -30,7 +30,15 @@ module.exports=async({list,wait,attach,api})=>{
   await check("document.activeElement===$('query')&&all('header .stripTab').length===1&&document.querySelector('.selected .tabLabel').textContent==='New tab'",'Start page shows its tab without hovering and keeps search focus');
   await header('single',1440);
   await check(clear,'Plus follows the last tab below the address field');
-  for(let n=0;n<4;n++)await add(n);
+  await add(0);
+  await check("all('.stripTab').length===2",'Second tab opened');
+  for(const width of ['compact','wide','normal']){
+    await run("savePreferences({tabWidth:'"+width+"',tabAlign:'center'})");
+    await check("$('tabStrip').clientWidth>1100&&all('.stripTab').every(t=>t.clientWidth>540)&&$('newTab').offsetLeft>1100",
+      'Two tabs fill the row in '+width);
+    await check(clear,'Plus follows both tabs in '+width);
+  }
+  for(let n=1;n<4;n++)await add(n);
   await check("all('header .stripTab').length===5&&all('.tabLabel').at(-1).textContent==='Studio Calendar'",'Background tabs appear in the header');
   await check("all('.tabIcon img').filter(i=>i.complete&&i.naturalWidth>0).length===5","All five tabs show icons");
   await check(clear,'Tab row fits below the navigation controls');

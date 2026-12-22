@@ -17,7 +17,8 @@
 .home #controls #tabRow{margin-left:7px;padding-left:0;justify-content:center}
 [data-tab-place=above] .home #controls #tabRow{margin-left:44px}
 [data-tab-align=left] .home #controls #tabRow{justify-content:flex-start}
-:is([data-tab-align=left],[data-tab-width=compact],[data-tab-width=wide]) .home #tabStrip:has(.stripTab:nth-child(2)){
+/* Width presets set the minimum before scrolling. Only left alignment caps growth. */
+[data-tab-align=left] .home #tabStrip:has(.stripTab:nth-child(2)){
   max-width:calc(var(--tab-count,1) * (var(--maxTab) + 4px) - 4px);
 }
 .home #panel.right:not(.settings){top:101px;right:max(10px,50vw - 599px);max-height:calc(100vh - 111px)}
