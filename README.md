@@ -6,7 +6,9 @@ A Chromium-based browser for Windows that gives the page the whole window. Move 
 
 ![ebb in daylight mode with the tab bar above a coastal wallpaper](docs/daylight.webp)
 
-## 1.0.0-rc.1 · Windows x64
+## 1.0.0-rc.1.1 · Windows x64
+
+This source revision adds offline typing and provider-specific consent to RC1. The Windows launcher retains the RC1 version and profile for compatibility.
 
 This is a **source-only prerelease** for developers. It includes the browser interface, launcher, tests and patch for Chromium 160.0.8195.45. Fetch Chromium separately using the pinned revision in the [build guide](source/BUILD.md). There is no public installer, APK or working browser update feed in this release. Use a maintained browser for sensitive activity.
 
@@ -34,7 +36,9 @@ On the home page, the address bar stays above your tabs. You can type in the cen
 
 Type a few letters to see matches from open tabs, bookmarks, recent history and popular sites. For example, typing **you** shows **YouTube** as a website and **YouMate** as a search. Click a match or use the arrow keys and Enter. Enter alone uses what you typed. Escape closes the list.
 
-Open **Customize ebb → Home → Search** to control suggestions. Live search suggestions are off by default. Enabling them sends partial search text to your selected engine as you type, without account cookies. If the engine is unavailable, local matches remain available. Chromium’s search suggestion policy is respected.
+Open **Customize ebb → Home → Search** to choose which local sources appear. Open tabs, bookmarks, browsing history and built-in popular sites each have their own switch. **Zero-network typing** is on by default and prevents both live suggestions and predictive connections from the suggestion list.
+
+To use **Live search suggestions**, turn off zero-network typing, enable live suggestions and confirm the provider. Partial search text can then reach that provider before you press Enter, without account cookies. Changing engines requires fresh consent. Local matches still work when the provider is unavailable. Chromium’s search suggestion policy is respected.
 
 | Key | Action |
 | --- | --- |
@@ -106,7 +110,9 @@ During playback, open Jellyfin’s player menu and choose **Playback Info**. Dir
 
 Use Ctrl+Shift+N or choose New private window in either ebb menu. The crescent in the address field identifies a private window. The launcher also accepts --incognito. Private tabs use Chromium’s incognito profile and share temporary storage until the last private window closes. Bookmarks and downloaded files persist. Live suggestions, history suggestions, tab restore and ebb’s predictive connections are disabled there.
 
-On YouTube, F, double-click and the player fullscreen button expand the standard watch player toward the window as Chromium enters fullscreen. The animation moves the picture, controls and captions together. The video stays at full brightness. Reduced motion in Windows or Eco mode skips this effect. Reload the video page after switching modes. In Balanced mode, pressing an HTTPS site suggestion can begin connecting to that origin. Performance mode also uses a short hover or keyboard selection when predictive connections are enabled.
+On YouTube, F, double-click and the player fullscreen button expand the standard watch player toward the window as Chromium enters fullscreen. The animation moves the picture, controls and captions together. The video stays at full brightness. Reduced motion in Windows or Eco mode skips this effect. Reload the video page after switching modes.
+
+With zero-network typing off and predictive connections enabled, Balanced mode can begin connecting when you press an HTTPS suggestion. Performance mode also uses a short hover or keyboard selection.
 
 ## Profiles and extensions
 

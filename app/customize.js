@@ -117,8 +117,52 @@ let openCustomization=function buildCustomization(){
   control('engine','Search engine',choices.engine);
   make('p',page,'hint','Used for searches on the start page, in the floating address bar and in the music sidebar.');
   control('suggestions','Search suggestions');
+  control('tabSuggestions','Open tabs');
+  control('bookmarkSuggestions','Bookmarks');
+  control('historySuggestions','Browsing history');
+  control('popularSuggestions','Built-in popular sites');
+  make('p',page,'hint','These matches stay on this device.');
+  control('zeroNetwork','Zero-network typing');
+  make('p',page,'hint','Keep typing and highlighting suggestions offline until you submit a search or open a result. Turn this off to allow online options.');
   control('onlineSuggestions','Live search suggestions');
-  make('p',page,'hint','Live suggestions send partial search text to your chosen search engine. Local suggestions use open tabs, bookmarks, history and popular sites.');
+  const disclosure=make('p',page,'hint');
+  disclosure.id='liveDisclosure';
+  $('onlineSuggestions').setAttribute('aria-describedby',disclosure.id);
+  const consent=make('div',page);
+  const actions=make('div',consent,'segments');
+  const cancel=make('button',actions,'','Cancel');
+  const allow=make('button',actions,'','Allow live suggestions');
+  allow.id='allowSuggestions';
+  cancel.id='cancelSuggestions';
+  let pendingProvider;
+  $('onlineSuggestions').onchange=()=>{
+    if(!$('onlineSuggestions').checked)return savePreferences({onlineSuggestions:false});
+    $('onlineSuggestions').checked=false;
+    pendingProvider=prefs.engine;
+    consent.hidden=false;
+    cancel.focus();
+  };
+  cancel.onclick=()=>{consent.hidden=true;pendingProvider=null;$('onlineSuggestions').focus()};
+  allow.onclick=()=>{
+    const latest=readPreferences();
+    if(!consent.hidden&&speed.private===false&&latest.suggestions&&!latest.zeroNetwork&&latest.engine===pendingProvider)
+      savePreferences({onlineSuggestions:true,suggestionProvider:pendingProvider});
+    cancel.click();
+  };
+  function syncSearch(){
+    consent.hidden=true;
+    pendingProvider=null;
+    for(const name of ['tabSuggestions','bookmarkSuggestions','historySuggestions','popularSuggestions'])
+      $(name).disabled=!prefs.suggestions;
+    $('historySuggestions').disabled=!prefs.suggestions||speed.private;
+    $('historySuggestions').checked=!speed.private&&prefs.historySuggestions;
+    $('zeroNetwork').checked=!!speed.private||prefs.zeroNetwork;
+    $('zeroNetwork').disabled=!!speed.private;
+    $('onlineSuggestions').disabled=speed.private!==false||!prefs.suggestions||prefs.zeroNetwork;
+    $('onlineSuggestions').checked=!$('onlineSuggestions').disabled&&prefs.onlineSuggestions;
+    disclosure.textContent=speed.private?'Private windows keep suggestions offline and skip browsing history.':
+      'Live suggestions send partial search text to '+prefs.engine+' as you type, before you press Enter. Changing search engines requires fresh permission.';
+  }
   heading('Clock and search position');
   buttons('position',['Raised','Center','Lower']);
   make('p',page,'hint','Ctrl+L opens the address bar even when the search field is hidden.');
@@ -194,10 +238,7 @@ let openCustomization=function buildCustomization(){
   advanced.onclick=()=>dispatch('performance').catch(reportIssue);
   function refreshSpeed(){
     for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.mode===speed.mode));
-    if(speed.private){
-      $('onlineSuggestions').checked=false;
-      $('onlineSuggestions').disabled=true;
-    }
+    syncSearch();
     hints.disabled=speed.private||speed.mode==='eco'||speed.preloading===0;
     hints.checked=!hints.disabled&&speed.hints;
     hintText.textContent=speed.private?'Private windows skip predictive connections and live suggestions.':
@@ -227,7 +268,7 @@ let openCustomization=function buildCustomization(){
     custom.classList.toggle('chosen',!palette.querySelector('[aria-pressed=true]'));
     for(const name of ['military','clockSize','clockFont','showDate'])$(name).disabled=!prefs.showClock;
     $('miniWave').disabled=!prefs.mini;
-    $('onlineSuggestions').disabled=speed.private||!prefs.suggestions;
+    syncSearch();
     $('motion').disabled=skyEdited;
     $('motion').parentElement.title=skyEdited?'Stars are available with built-in wallpapers':'';
   }

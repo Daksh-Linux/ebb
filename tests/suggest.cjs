@@ -51,7 +51,7 @@ module.exports=async({api,list,attach,wait})=>{
  await check("$('tabRow').getBoundingClientRect().bottom<=$('bar').getBoundingClientRect().top+1",'Tabs above address setting respected');
  await run("savePreferences({tabPlace:'below',suggestions:false});$('url').select()");await insert(api,'you');
  await check("!suggestionsOpen()",'Suggestion setting disables all results');
- await run("savePreferences({suggestions:true,onlineSuggestions:true});$('url').select()");await insert(api,'http://127.0.0.1:8090/');
+ await run("savePreferences({suggestions:true,zeroNetwork:false,onlineSuggestions:true,suggestionProvider:prefs.engine});$('url').select()");await insert(api,'http://127.0.0.1:8090/');
  await wait(280);
  ok(await run('suggestRequests')===count,'Local addresses bypass live service');
  await run("$('url').select()");await insert(api,'weather london');

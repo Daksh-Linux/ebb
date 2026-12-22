@@ -16,6 +16,9 @@ module.exports=async({api,call,attach,wait,list})=>{
     for(let i=0;i<50&&!(await tab.run("typeof prefs!=='undefined'"));i++)await wait(100);
     assert.equal(await tab.run("typeof prefs"),'object');
     assert.equal(await tab.run("localStorage.getItem('ebb-test')"),null);
+    await tab.run("showPanel('settings')");
+    assert.equal(await tab.run("$('onlineSuggestions').disabled&&$('historySuggestions').disabled&&$('zeroNetwork').checked"),true);
+    await tab.run("closePanel()");
     await tab.run("localStorage.setItem('ebb-test','private')");
     assert.equal(await api.run("localStorage.getItem('ebb-test')"),'regular');
     await call('Target.closeTarget',{targetId:target.targetId});

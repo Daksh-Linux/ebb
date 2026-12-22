@@ -1,6 +1,6 @@
 # Privacy in ebb for Windows
 
-17 December 2026 · Windows 1.0 RC1
+Windows 1.0 RC1 · Privacy update
 
 Send privacy questions or requests to [dakshhqapps@gmail.com](mailto:dakshhqapps@gmail.com). Do not include passwords, browser profiles, cookies, private URLs or sensitive screenshots.
 
@@ -16,7 +16,11 @@ Private windows share temporary storage while open. Closing the last one clears 
 
 ## Connections
 
-Sites and search providers receive your network address and the requests you submit. Local suggestions can use tabs, bookmarks and history. Live suggestions start off disabled. Enabling them can send partial search text to your chosen provider. Turn them off under Customize ebb → Home → Search. Private windows disable live suggestions.
+Sites and search providers receive your network address and the requests you submit. Under **Customize ebb → Home → Search**, you can independently enable local matches from open tabs, bookmarks, browsing history and a built-in site list. Private windows skip history matches.
+
+**Zero-network typing** starts on. Typing and highlighting suggestions in ebb’s search fields stay offline until you submit a search or open a result. Other browser services and open pages can still connect. Turning this setting off permits predictive connections if enabled under Speed.
+
+**Live search suggestions** start off. To enable them, turn off zero-network typing and confirm the selected provider. That provider can then receive partial searches as you type, before you press Enter. Changing providers, disabling suggestions or enabling zero-network typing revokes consent. Private windows always keep suggestions offline.
 
 Predictive connections can contact a site before you navigate. Performance mode can do this on hover. Disable predictive connections under Speed. YouTube previews and early loading can request additional content. Eco mode limits that behavior. Ad blocking uses bundled rules, can miss ads and may affect how sites work. Installed extensions and Chromium services may make their own connections.
 

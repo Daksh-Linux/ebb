@@ -1,3 +1,27 @@
+diff --git a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+index 89a050c458..12beb61ac2 100644
+--- a/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
++++ b/chrome/browser/autocomplete/chrome_autocomplete_provider_client.cc
+@@ -10,6 +10,7 @@
+ #include <string>
+ #include <vector>
+ 
++#include "base/command_line.h"
+ #include "base/containers/span.h"
+ #include "base/feature_list.h"
+ #include "base/functional/callback_helpers.h"
+@@ -508,6 +509,11 @@ bool ChromeAutocompleteProviderClient::IsGuestSession() const {
+ }
+ 
+ bool ChromeAutocompleteProviderClient::SearchSuggestEnabled() const {
++  // ebb handles consent and provider requests in its own address bar.
++  // Suppress Chromium omnibox suggestions, including empty startup queries.
++  if (base::CommandLine::ForCurrentProcess()->HasSwitch("ebb-edge")) {
++    return false;
++  }
+ #if BUILDFLAG(IS_CHROMEOS)
+   return profile_->GetPrefs()->GetBoolean(prefs::kSearchSuggestEnabled) &&
+          (!g_browser_process->platform_part() ||
 diff --git a/chrome/app/chromium_strings.grd b/chrome/app/chromium_strings.grd
 index c0e84af68c..822bf5aca7 100644
 --- a/chrome/app/chromium_strings.grd
@@ -2379,10 +2403,10 @@ index 4145694c0e..3d86ffab8b 100644
    base::OnceClosure loading_animation_state_change_closure_;
 diff --git a/chrome/browser/ui/views/frame/ebb_pages.inc b/chrome/browser/ui/views/frame/ebb_pages.inc
 new file mode 100644
-index 0000000000..c24dc5b66b
+index 0000000000..a39410a607
 --- /dev/null
 +++ b/chrome/browser/ui/views/frame/ebb_pages.inc
-@@ -0,0 +1,4788 @@
+@@ -0,0 +1,4877 @@
 +// Generated from the trusted ebb UI sources by pages.ps1.
 +  if (path == "barbundle.js") return R"EBBDOC('use strict';
 +// Shared by the start page, the website bar and the music sidebar.
@@ -2419,16 +2443,15 @@ index 0000000000..c24dc5b66b
 +    ['your local weather'],['how to take a screenshot'],['how to tie a tie']
 +  ];
 +  let owner=null,serial=0,timer,rows=[],selected=-1,cache=null,expires=0,activeId;
-+  // Warm only the origin of an explicit site choice. No typed text,
-+  // search queries, local addresses or private suggestions leave the UI.
++  // Recheck permission when queued work runs, including changes from other tabs.
 +  let intent;
 +  function warmSite(index,hover){
 +    clearTimeout(intent);
 +    const item=rows[index];
-+    if(!item||item.id!=null||speed.private||!speed.hints||speed.mode==='eco'||
++    if(!item||item.id!=null||prefs.zeroNetwork||speed.private!==false||!speed.hints||speed.mode==='eco'||
 +       (hover&&speed.mode!=='performance')||!item.display||!item.url?.startsWith('https://'))return;
 +    const warm=()=>{
-+      if(!box.hidden&&rows[index]===item&&!document.hidden)
++      if(!box.hidden&&rows[index]===item&&!document.hidden&&!readPreferences().zeroNetwork)
 +        request('hint',{url:new URL(item.url).origin,hover}).catch(()=>{});
 +    };
 +    if(hover)intent=setTimeout(warm,95);else warm();
@@ -2515,10 +2538,15 @@ index 0000000000..c24dc5b66b
 +    if(overlay){if(tab?.id!==id)return;dismiss()}
 +    await request('go',id==null?{url}:{id,url});
 +  }
++  let cacheKey;
 +  function localData(){
-+    if(!cache||performance.now()>=expires){
++    const sources=[prefs.tabSuggestions&&'tabs',prefs.bookmarkSuggestions&&'bookmarks',
++      prefs.historySuggestions&&speed.private===false&&'history'];
++    const key=sources.join(',');
++    if(!cache||key!==cacheKey||performance.now()>=expires){
++      cacheKey=key;
 +      expires=performance.now()+12000;
-+      cache=Promise.all(['tabs','bookmarks','history'].map(action=>request(action).catch(()=>[])))
++      cache=Promise.all(sources.map(action=>action?request(action).catch(()=>[]):[]))
 +        .then(([tabs,marks,history])=>{
 +          // Parse each URL once per snapshot and reuse the index as the user types.
 +          const entries=[];
@@ -2555,7 +2583,7 @@ index 0000000000..c24dc5b66b
 +        keys.add(key);if(urlKey)keys.add(urlKey);merged.push(item);
 +      }
 +      const local=known.filter(x=>x.prefix);
-+      const popular=sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q));
++      const popular=prefs.popularSuggestions?sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q)):[];
 +      const quick=([name,host])=>({kind:host?'globe':'search',title:name,url:host?'https://'+host:undefined,
 +        display:host?.replace(/^www\./,''),hint:host?'Visit':prefs.engine});
 +      const fits=popular.slice(0,2).map(quick);
@@ -2584,12 +2612,14 @@ index 0000000000..c24dc5b66b
 +      known.push(...matches);
 +      render();
 +    });
-+    if(!speed.private&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
++    if(speed.private===false&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
 +       /^[\p{L}\p{M}\p{N} '\u2019-]+$/u.test(raw)&&/\p{L}/u.test(raw)&&!/^localhost\b/i.test(raw)){
 +      timer=setTimeout(async()=>{
 +        if(!current())return;
 +        try{
-+          const data=await request('suggest',{query:raw,engine:prefs.engine});
++          const latest=readPreferences();
++          if(!latest.onlineSuggestions||latest.engine!==prefs.engine||speed.private!==false)return;
++          const data=await request('suggest',{query:raw,engine:latest.engine});
 +          if(!current()||!Array.isArray(data))return;
 +          live=data.filter(s=>typeof s==='string'&&s.length<=110&&s.toLowerCase()!==q);
 +          render();
@@ -2635,8 +2665,8 @@ index 0000000000..c24dc5b66b
 +  });
 +  document.addEventListener('pointerdown',e=>{if(owner&&e.target!==owner&&!box.contains(e.target))close()},true);
 +  window.addEventListener('resize',place);
-+  window.addEventListener('ebbsettings',close);
 +  const reset=()=>{cache=null;close()};
++  window.addEventListener('ebbsettings',reset);
 +  document.addEventListener('visibilitychange',reset);
 +  window.addEventListener('blur',reset);
 +  window.addEventListener('pagehide',reset);
@@ -2706,6 +2736,8 @@ index 0000000000..c24dc5b66b
 +  background:'auto',wallpaperChosen:false,light:100,blur:0,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
 +  showClock:true,showDate:true,military:false,clockFont:'classic',clockSize:'normal',
 +  showSearch:true,engine:'Google',position:'raised',suggestions:true,onlineSuggestions:false,
++  zeroNetwork:true,suggestionProvider:'',tabSuggestions:true,bookmarkSuggestions:true,
++  historySuggestions:true,popularSuggestions:true,
 +  tabWidth:'normal',tabAlign:'center',tabPlace:'below',closeMode:'active',tabIcons:true,
 +  musicButton:true,bookmarkButton:true,forwardButton:true,
 +  mini:true,miniWave:true,visual:'bars',waveColor:'sunset'
@@ -2719,6 +2751,14 @@ index 0000000000..c24dc5b66b
 +  closeMode:['active','always','hover'],visual:['bars','wave'],
 +  waveColor:['sunset','aurora','ice','accent']
 +};
++function normalizeSuggestions(next){
++  // Older profiles have no provider-specific consent. Never infer it.
++  if(next.zeroNetwork||!next.suggestions||!next.onlineSuggestions||next.suggestionProvider!==next.engine){
++    next.onlineSuggestions=false;
++    next.suggestionProvider='';
++  }
++  return next;
++}
 +function readPreferences(){
 +  const saved=get('settings',{}),next={...defaultSettings};
 +  for(const [key,value] of Object.entries(defaultSettings)){
@@ -2735,7 +2775,7 @@ index 0000000000..c24dc5b66b
 +  // Keep previous versions' wallpaper and visualizer selections.
 +  if(saved.visual===undefined&&get('visual',0)===1)next.visual='wave';
 +  if(saved.background===undefined&&localStorage.getItem('wall')?.startsWith('"data:image/'))next.background='photo';
-+  return next;
++  return normalizeSuggestions(next);
 +}
 +const systemLight=matchMedia('(prefers-color-scheme: light)');
 +let prefs=readPreferences();
@@ -2752,7 +2792,7 @@ index 0000000000..c24dc5b66b
 +  window.dispatchEvent(new CustomEvent('ebbsettings',{detail:before}));
 +}
 +function savePreferences(patch){
-+  const next={...readPreferences(),...patch};
++  const next=normalizeSuggestions({...readPreferences(),...patch});
 +  if(patch.background!==undefined)next.wallpaperChosen=patch.background!=='auto';
 +  if(store('settings',next))applyPreferences(next);
 +}
@@ -3805,16 +3845,15 @@ index 0000000000..c24dc5b66b
 +    ['your local weather'],['how to take a screenshot'],['how to tie a tie']
 +  ];
 +  let owner=null,serial=0,timer,rows=[],selected=-1,cache=null,expires=0,activeId;
-+  // Warm only the origin of an explicit site choice. No typed text,
-+  // search queries, local addresses or private suggestions leave the UI.
++  // Recheck permission when queued work runs, including changes from other tabs.
 +  let intent;
 +  function warmSite(index,hover){
 +    clearTimeout(intent);
 +    const item=rows[index];
-+    if(!item||item.id!=null||speed.private||!speed.hints||speed.mode==='eco'||
++    if(!item||item.id!=null||prefs.zeroNetwork||speed.private!==false||!speed.hints||speed.mode==='eco'||
 +       (hover&&speed.mode!=='performance')||!item.display||!item.url?.startsWith('https://'))return;
 +    const warm=()=>{
-+      if(!box.hidden&&rows[index]===item&&!document.hidden)
++      if(!box.hidden&&rows[index]===item&&!document.hidden&&!readPreferences().zeroNetwork)
 +        request('hint',{url:new URL(item.url).origin,hover}).catch(()=>{});
 +    };
 +    if(hover)intent=setTimeout(warm,95);else warm();
@@ -3901,10 +3940,15 @@ index 0000000000..c24dc5b66b
 +    if(overlay){if(tab?.id!==id)return;dismiss()}
 +    await request('go',id==null?{url}:{id,url});
 +  }
++  let cacheKey;
 +  function localData(){
-+    if(!cache||performance.now()>=expires){
++    const sources=[prefs.tabSuggestions&&'tabs',prefs.bookmarkSuggestions&&'bookmarks',
++      prefs.historySuggestions&&speed.private===false&&'history'];
++    const key=sources.join(',');
++    if(!cache||key!==cacheKey||performance.now()>=expires){
++      cacheKey=key;
 +      expires=performance.now()+12000;
-+      cache=Promise.all(['tabs','bookmarks','history'].map(action=>request(action).catch(()=>[])))
++      cache=Promise.all(sources.map(action=>action?request(action).catch(()=>[]):[]))
 +        .then(([tabs,marks,history])=>{
 +          // Parse each URL once per snapshot and reuse the index as the user types.
 +          const entries=[];
@@ -3941,7 +3985,7 @@ index 0000000000..c24dc5b66b
 +        keys.add(key);if(urlKey)keys.add(urlKey);merged.push(item);
 +      }
 +      const local=known.filter(x=>x.prefix);
-+      const popular=sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q));
++      const popular=prefs.popularSuggestions?sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q)):[];
 +      const quick=([name,host])=>({kind:host?'globe':'search',title:name,url:host?'https://'+host:undefined,
 +        display:host?.replace(/^www\./,''),hint:host?'Visit':prefs.engine});
 +      const fits=popular.slice(0,2).map(quick);
@@ -3970,12 +4014,14 @@ index 0000000000..c24dc5b66b
 +      known.push(...matches);
 +      render();
 +    });
-+    if(!speed.private&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
++    if(speed.private===false&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
 +       /^[\p{L}\p{M}\p{N} '\u2019-]+$/u.test(raw)&&/\p{L}/u.test(raw)&&!/^localhost\b/i.test(raw)){
 +      timer=setTimeout(async()=>{
 +        if(!current())return;
 +        try{
-+          const data=await request('suggest',{query:raw,engine:prefs.engine});
++          const latest=readPreferences();
++          if(!latest.onlineSuggestions||latest.engine!==prefs.engine||speed.private!==false)return;
++          const data=await request('suggest',{query:raw,engine:latest.engine});
 +          if(!current()||!Array.isArray(data))return;
 +          live=data.filter(s=>typeof s==='string'&&s.length<=110&&s.toLowerCase()!==q);
 +          render();
@@ -4021,8 +4067,8 @@ index 0000000000..c24dc5b66b
 +  });
 +  document.addEventListener('pointerdown',e=>{if(owner&&e.target!==owner&&!box.contains(e.target))close()},true);
 +  window.addEventListener('resize',place);
-+  window.addEventListener('ebbsettings',close);
 +  const reset=()=>{cache=null;close()};
++  window.addEventListener('ebbsettings',reset);
 +  document.addEventListener('visibilitychange',reset);
 +  window.addEventListener('blur',reset);
 +  window.addEventListener('pagehide',reset);
@@ -4092,6 +4138,8 @@ index 0000000000..c24dc5b66b
 +  background:'auto',wallpaperChosen:false,light:100,blur:0,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
 +  showClock:true,showDate:true,military:false,clockFont:'classic',clockSize:'normal',
 +  showSearch:true,engine:'Google',position:'raised',suggestions:true,onlineSuggestions:false,
++  zeroNetwork:true,suggestionProvider:'',tabSuggestions:true,bookmarkSuggestions:true,
++  historySuggestions:true,popularSuggestions:true,
 +  tabWidth:'normal',tabAlign:'center',tabPlace:'below',closeMode:'active',tabIcons:true,
 +  musicButton:true,bookmarkButton:true,forwardButton:true,
 +  mini:true,miniWave:true,visual:'bars',waveColor:'sunset'
@@ -4105,6 +4153,14 @@ index 0000000000..c24dc5b66b
 +  closeMode:['active','always','hover'],visual:['bars','wave'],
 +  waveColor:['sunset','aurora','ice','accent']
 +};
++function normalizeSuggestions(next){
++  // Older profiles have no provider-specific consent. Never infer it.
++  if(next.zeroNetwork||!next.suggestions||!next.onlineSuggestions||next.suggestionProvider!==next.engine){
++    next.onlineSuggestions=false;
++    next.suggestionProvider='';
++  }
++  return next;
++}
 +function readPreferences(){
 +  const saved=get('settings',{}),next={...defaultSettings};
 +  for(const [key,value] of Object.entries(defaultSettings)){
@@ -4121,7 +4177,7 @@ index 0000000000..c24dc5b66b
 +  // Keep previous versions' wallpaper and visualizer selections.
 +  if(saved.visual===undefined&&get('visual',0)===1)next.visual='wave';
 +  if(saved.background===undefined&&localStorage.getItem('wall')?.startsWith('"data:image/'))next.background='photo';
-+  return next;
++  return normalizeSuggestions(next);
 +}
 +const systemLight=matchMedia('(prefers-color-scheme: light)');
 +let prefs=readPreferences();
@@ -4138,7 +4194,7 @@ index 0000000000..c24dc5b66b
 +  window.dispatchEvent(new CustomEvent('ebbsettings',{detail:before}));
 +}
 +function savePreferences(patch){
-+  const next={...readPreferences(),...patch};
++  const next=normalizeSuggestions({...readPreferences(),...patch});
 +  if(patch.background!==undefined)next.wallpaperChosen=patch.background!=='auto';
 +  if(store('settings',next))applyPreferences(next);
 +}
@@ -5106,16 +5162,15 @@ index 0000000000..c24dc5b66b
 +    ['your local weather'],['how to take a screenshot'],['how to tie a tie']
 +  ];
 +  let owner=null,serial=0,timer,rows=[],selected=-1,cache=null,expires=0,activeId;
-+  // Warm only the origin of an explicit site choice. No typed text,
-+  // search queries, local addresses or private suggestions leave the UI.
++  // Recheck permission when queued work runs, including changes from other tabs.
 +  let intent;
 +  function warmSite(index,hover){
 +    clearTimeout(intent);
 +    const item=rows[index];
-+    if(!item||item.id!=null||speed.private||!speed.hints||speed.mode==='eco'||
++    if(!item||item.id!=null||prefs.zeroNetwork||speed.private!==false||!speed.hints||speed.mode==='eco'||
 +       (hover&&speed.mode!=='performance')||!item.display||!item.url?.startsWith('https://'))return;
 +    const warm=()=>{
-+      if(!box.hidden&&rows[index]===item&&!document.hidden)
++      if(!box.hidden&&rows[index]===item&&!document.hidden&&!readPreferences().zeroNetwork)
 +        request('hint',{url:new URL(item.url).origin,hover}).catch(()=>{});
 +    };
 +    if(hover)intent=setTimeout(warm,95);else warm();
@@ -5202,10 +5257,15 @@ index 0000000000..c24dc5b66b
 +    if(overlay){if(tab?.id!==id)return;dismiss()}
 +    await request('go',id==null?{url}:{id,url});
 +  }
++  let cacheKey;
 +  function localData(){
-+    if(!cache||performance.now()>=expires){
++    const sources=[prefs.tabSuggestions&&'tabs',prefs.bookmarkSuggestions&&'bookmarks',
++      prefs.historySuggestions&&speed.private===false&&'history'];
++    const key=sources.join(',');
++    if(!cache||key!==cacheKey||performance.now()>=expires){
++      cacheKey=key;
 +      expires=performance.now()+12000;
-+      cache=Promise.all(['tabs','bookmarks','history'].map(action=>request(action).catch(()=>[])))
++      cache=Promise.all(sources.map(action=>action?request(action).catch(()=>[]):[]))
 +        .then(([tabs,marks,history])=>{
 +          // Parse each URL once per snapshot and reuse the index as the user types.
 +          const entries=[];
@@ -5242,7 +5302,7 @@ index 0000000000..c24dc5b66b
 +        keys.add(key);if(urlKey)keys.add(urlKey);merged.push(item);
 +      }
 +      const local=known.filter(x=>x.prefix);
-+      const popular=sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q));
++      const popular=prefs.popularSuggestions?sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q)):[];
 +      const quick=([name,host])=>({kind:host?'globe':'search',title:name,url:host?'https://'+host:undefined,
 +        display:host?.replace(/^www\./,''),hint:host?'Visit':prefs.engine});
 +      const fits=popular.slice(0,2).map(quick);
@@ -5271,12 +5331,14 @@ index 0000000000..c24dc5b66b
 +      known.push(...matches);
 +      render();
 +    });
-+    if(!speed.private&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
++    if(speed.private===false&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
 +       /^[\p{L}\p{M}\p{N} '\u2019-]+$/u.test(raw)&&/\p{L}/u.test(raw)&&!/^localhost\b/i.test(raw)){
 +      timer=setTimeout(async()=>{
 +        if(!current())return;
 +        try{
-+          const data=await request('suggest',{query:raw,engine:prefs.engine});
++          const latest=readPreferences();
++          if(!latest.onlineSuggestions||latest.engine!==prefs.engine||speed.private!==false)return;
++          const data=await request('suggest',{query:raw,engine:latest.engine});
 +          if(!current()||!Array.isArray(data))return;
 +          live=data.filter(s=>typeof s==='string'&&s.length<=110&&s.toLowerCase()!==q);
 +          render();
@@ -5322,8 +5384,8 @@ index 0000000000..c24dc5b66b
 +  });
 +  document.addEventListener('pointerdown',e=>{if(owner&&e.target!==owner&&!box.contains(e.target))close()},true);
 +  window.addEventListener('resize',place);
-+  window.addEventListener('ebbsettings',close);
 +  const reset=()=>{cache=null;close()};
++  window.addEventListener('ebbsettings',reset);
 +  document.addEventListener('visibilitychange',reset);
 +  window.addEventListener('blur',reset);
 +  window.addEventListener('pagehide',reset);
@@ -5393,6 +5455,8 @@ index 0000000000..c24dc5b66b
 +  background:'auto',wallpaperChosen:false,light:100,blur:0,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
 +  showClock:true,showDate:true,military:false,clockFont:'classic',clockSize:'normal',
 +  showSearch:true,engine:'Google',position:'raised',suggestions:true,onlineSuggestions:false,
++  zeroNetwork:true,suggestionProvider:'',tabSuggestions:true,bookmarkSuggestions:true,
++  historySuggestions:true,popularSuggestions:true,
 +  tabWidth:'normal',tabAlign:'center',tabPlace:'below',closeMode:'active',tabIcons:true,
 +  musicButton:true,bookmarkButton:true,forwardButton:true,
 +  mini:true,miniWave:true,visual:'bars',waveColor:'sunset'
@@ -5406,6 +5470,14 @@ index 0000000000..c24dc5b66b
 +  closeMode:['active','always','hover'],visual:['bars','wave'],
 +  waveColor:['sunset','aurora','ice','accent']
 +};
++function normalizeSuggestions(next){
++  // Older profiles have no provider-specific consent. Never infer it.
++  if(next.zeroNetwork||!next.suggestions||!next.onlineSuggestions||next.suggestionProvider!==next.engine){
++    next.onlineSuggestions=false;
++    next.suggestionProvider='';
++  }
++  return next;
++}
 +function readPreferences(){
 +  const saved=get('settings',{}),next={...defaultSettings};
 +  for(const [key,value] of Object.entries(defaultSettings)){
@@ -5422,7 +5494,7 @@ index 0000000000..c24dc5b66b
 +  // Keep previous versions' wallpaper and visualizer selections.
 +  if(saved.visual===undefined&&get('visual',0)===1)next.visual='wave';
 +  if(saved.background===undefined&&localStorage.getItem('wall')?.startsWith('"data:image/'))next.background='photo';
-+  return next;
++  return normalizeSuggestions(next);
 +}
 +const systemLight=matchMedia('(prefers-color-scheme: light)');
 +let prefs=readPreferences();
@@ -5439,7 +5511,7 @@ index 0000000000..c24dc5b66b
 +  window.dispatchEvent(new CustomEvent('ebbsettings',{detail:before}));
 +}
 +function savePreferences(patch){
-+  const next={...readPreferences(),...patch};
++  const next=normalizeSuggestions({...readPreferences(),...patch});
 +  if(patch.background!==undefined)next.wallpaperChosen=patch.background!=='auto';
 +  if(store('settings',next))applyPreferences(next);
 +}
@@ -6402,8 +6474,52 @@ index 0000000000..c24dc5b66b
 +  control('engine','Search engine',choices.engine);
 +  make('p',page,'hint','Used for searches on the start page, in the floating address bar and in the music sidebar.');
 +  control('suggestions','Search suggestions');
++  control('tabSuggestions','Open tabs');
++  control('bookmarkSuggestions','Bookmarks');
++  control('historySuggestions','Browsing history');
++  control('popularSuggestions','Built-in popular sites');
++  make('p',page,'hint','These matches stay on this device.');
++  control('zeroNetwork','Zero-network typing');
++  make('p',page,'hint','Keep typing and highlighting suggestions offline until you submit a search or open a result. Turn this off to allow online options.');
 +  control('onlineSuggestions','Live search suggestions');
-+  make('p',page,'hint','Live suggestions send partial search text to your chosen search engine. Local suggestions use open tabs, bookmarks, history and popular sites.');
++  const disclosure=make('p',page,'hint');
++  disclosure.id='liveDisclosure';
++  $('onlineSuggestions').setAttribute('aria-describedby',disclosure.id);
++  const consent=make('div',page);
++  const actions=make('div',consent,'segments');
++  const cancel=make('button',actions,'','Cancel');
++  const allow=make('button',actions,'','Allow live suggestions');
++  allow.id='allowSuggestions';
++  cancel.id='cancelSuggestions';
++  let pendingProvider;
++  $('onlineSuggestions').onchange=()=>{
++    if(!$('onlineSuggestions').checked)return savePreferences({onlineSuggestions:false});
++    $('onlineSuggestions').checked=false;
++    pendingProvider=prefs.engine;
++    consent.hidden=false;
++    cancel.focus();
++  };
++  cancel.onclick=()=>{consent.hidden=true;pendingProvider=null;$('onlineSuggestions').focus()};
++  allow.onclick=()=>{
++    const latest=readPreferences();
++    if(!consent.hidden&&speed.private===false&&latest.suggestions&&!latest.zeroNetwork&&latest.engine===pendingProvider)
++      savePreferences({onlineSuggestions:true,suggestionProvider:pendingProvider});
++    cancel.click();
++  };
++  function syncSearch(){
++    consent.hidden=true;
++    pendingProvider=null;
++    for(const name of ['tabSuggestions','bookmarkSuggestions','historySuggestions','popularSuggestions'])
++      $(name).disabled=!prefs.suggestions;
++    $('historySuggestions').disabled=!prefs.suggestions||speed.private;
++    $('historySuggestions').checked=!speed.private&&prefs.historySuggestions;
++    $('zeroNetwork').checked=!!speed.private||prefs.zeroNetwork;
++    $('zeroNetwork').disabled=!!speed.private;
++    $('onlineSuggestions').disabled=speed.private!==false||!prefs.suggestions||prefs.zeroNetwork;
++    $('onlineSuggestions').checked=!$('onlineSuggestions').disabled&&prefs.onlineSuggestions;
++    disclosure.textContent=speed.private?'Private windows keep suggestions offline and skip browsing history.':
++      'Live suggestions send partial search text to '+prefs.engine+' as you type, before you press Enter. Changing search engines requires fresh permission.';
++  }
 +  heading('Clock and search position');
 +  buttons('position',['Raised','Center','Lower']);
 +  make('p',page,'hint','Ctrl+L opens the address bar even when the search field is hidden.');
@@ -6479,10 +6595,7 @@ index 0000000000..c24dc5b66b
 +  advanced.onclick=()=>dispatch('performance').catch(reportIssue);
 +  function refreshSpeed(){
 +    for(const b of modes.children)b.setAttribute('aria-pressed',String(b.dataset.mode===speed.mode));
-+    if(speed.private){
-+      $('onlineSuggestions').checked=false;
-+      $('onlineSuggestions').disabled=true;
-+    }
++    syncSearch();
 +    hints.disabled=speed.private||speed.mode==='eco'||speed.preloading===0;
 +    hints.checked=!hints.disabled&&speed.hints;
 +    hintText.textContent=speed.private?'Private windows skip predictive connections and live suggestions.':
@@ -6512,7 +6625,7 @@ index 0000000000..c24dc5b66b
 +    custom.classList.toggle('chosen',!palette.querySelector('[aria-pressed=true]'));
 +    for(const name of ['military','clockSize','clockFont','showDate'])$(name).disabled=!prefs.showClock;
 +    $('miniWave').disabled=!prefs.mini;
-+    $('onlineSuggestions').disabled=speed.private||!prefs.suggestions;
++    syncSearch();
 +    $('motion').disabled=skyEdited;
 +    $('motion').parentElement.title=skyEdited?'Stars are available with built-in wallpapers':'';
 +  }

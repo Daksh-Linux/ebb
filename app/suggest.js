@@ -33,16 +33,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     ['your local weather'],['how to take a screenshot'],['how to tie a tie']
   ];
   let owner=null,serial=0,timer,rows=[],selected=-1,cache=null,expires=0,activeId;
-  // Warm only the origin of an explicit site choice. No typed text,
-  // search queries, local addresses or private suggestions leave the UI.
+  // Recheck permission when queued work runs, including changes from other tabs.
   let intent;
   function warmSite(index,hover){
     clearTimeout(intent);
     const item=rows[index];
-    if(!item||item.id!=null||speed.private||!speed.hints||speed.mode==='eco'||
+    if(!item||item.id!=null||prefs.zeroNetwork||speed.private!==false||!speed.hints||speed.mode==='eco'||
        (hover&&speed.mode!=='performance')||!item.display||!item.url?.startsWith('https://'))return;
     const warm=()=>{
-      if(!box.hidden&&rows[index]===item&&!document.hidden)
+      if(!box.hidden&&rows[index]===item&&!document.hidden&&!readPreferences().zeroNetwork)
         request('hint',{url:new URL(item.url).origin,hover}).catch(()=>{});
     };
     if(hover)intent=setTimeout(warm,95);else warm();
@@ -129,10 +128,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(overlay){if(tab?.id!==id)return;dismiss()}
     await request('go',id==null?{url}:{id,url});
   }
+  let cacheKey;
   function localData(){
-    if(!cache||performance.now()>=expires){
+    const sources=[prefs.tabSuggestions&&'tabs',prefs.bookmarkSuggestions&&'bookmarks',
+      prefs.historySuggestions&&speed.private===false&&'history'];
+    const key=sources.join(',');
+    if(!cache||key!==cacheKey||performance.now()>=expires){
+      cacheKey=key;
       expires=performance.now()+12000;
-      cache=Promise.all(['tabs','bookmarks','history'].map(action=>request(action).catch(()=>[])))
+      cache=Promise.all(sources.map(action=>action?request(action).catch(()=>[]):[]))
         .then(([tabs,marks,history])=>{
           // Parse each URL once per snapshot and reuse the index as the user types.
           const entries=[];
@@ -169,7 +173,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         keys.add(key);if(urlKey)keys.add(urlKey);merged.push(item);
       }
       const local=known.filter(x=>x.prefix);
-      const popular=sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q));
+      const popular=prefs.popularSuggestions?sites.filter(([name,host])=>name.toLowerCase().startsWith(q)||host?.replace(/^www\./,'').startsWith(q)):[];
       const quick=([name,host])=>({kind:host?'globe':'search',title:name,url:host?'https://'+host:undefined,
         display:host?.replace(/^www\./,''),hint:host?'Visit':prefs.engine});
       const fits=popular.slice(0,2).map(quick);
@@ -198,12 +202,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       known.push(...matches);
       render();
     });
-    if(!speed.private&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
+    if(speed.private===false&&prefs.onlineSuggestions&&raw.length>=2&&raw.length<=100&&
        /^[\p{L}\p{M}\p{N} '\u2019-]+$/u.test(raw)&&/\p{L}/u.test(raw)&&!/^localhost\b/i.test(raw)){
       timer=setTimeout(async()=>{
         if(!current())return;
         try{
-          const data=await request('suggest',{query:raw,engine:prefs.engine});
+          const latest=readPreferences();
+          if(!latest.onlineSuggestions||latest.engine!==prefs.engine||speed.private!==false)return;
+          const data=await request('suggest',{query:raw,engine:latest.engine});
           if(!current()||!Array.isArray(data))return;
           live=data.filter(s=>typeof s==='string'&&s.length<=110&&s.toLowerCase()!==q);
           render();
@@ -249,8 +255,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   document.addEventListener('pointerdown',e=>{if(owner&&e.target!==owner&&!box.contains(e.target))close()},true);
   window.addEventListener('resize',place);
-  window.addEventListener('ebbsettings',close);
   const reset=()=>{cache=null;close()};
+  window.addEventListener('ebbsettings',reset);
   document.addEventListener('visibilitychange',reset);
   window.addEventListener('blur',reset);
   window.addEventListener('pagehide',reset);

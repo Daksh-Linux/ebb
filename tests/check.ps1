@@ -6,7 +6,7 @@ if($prepare.ExitCode -ne 0){throw "Engine setup failed"}
 $scratch=New-Item -Type Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('ebb-tests-'+[guid]::NewGuid()))
 Push-Location $scratch
 try {
-  foreach($test in 'newtab','hometabs','prefs','prefsRestart','privacy','media','suggest'){
+  foreach($test in 'newtab','hometabs','prefs','prefsRestart','privacy','typing','media','suggest'){
     & node "$PSScriptRoot/run.cjs" $Build $test
     if($LASTEXITCODE){throw "Failed $test. Test files in $scratch"}
   }

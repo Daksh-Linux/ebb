@@ -11,6 +11,7 @@ if(!reopening){
 }
 if(mode==='prefs')fs.writeFileSync('work/testprefs-profile.txt',profile);
 const browser=cp.spawn(path.join(root,'engine/chrome.exe'),[
+ ...(mode==='typing'?['--log-net-log='+path.join(profile,'typing-network.json')]:[]),
  '--remote-debugging-pipe',...(process.argv.includes('visible')?[]:['--headless=new']),...screen,...(process.argv.includes('states')?['--screen-info={1920x1080 workAreaBottom=48}']:[]),'--window-size=2048,1232','--mute-audio',
  '--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--ebb-edge','--disable-extensions',
  ...(mode==='newtab'?[]:['--start-fullscreen'])
@@ -18,7 +19,15 @@ const browser=cp.spawn(path.join(root,'engine/chrome.exe'),[
 let seq=0,pending=new Map(),messages='',errors=[],traceEnd;
 
 browser.stderr.on('data',d=>fs.appendFileSync(process.argv.includes('diag')?'work/diag.txt':'work/browser.log',d));
-browser.on('exit',code=>{console.log('Close',code);if(code!==0)process.exit(1);process.exitCode=errors.length?1:0});
+browser.on('exit',code=>{
+  console.log('Close',code);
+  if(code!==0)process.exit(1);
+  if(mode==='typing'&&!errors.length){
+    const log=JSON.parse(fs.readFileSync(path.join(profile,'typing-network.json'),'utf8'));
+    require('./typing.cjs').checkNetwork(log);
+  }
+  process.exitCode=errors.length?1:0;
+});
 browser.stdio[4].setEncoding('utf8');
 browser.stdio[4].on('data',d=>{
   const parts=(messages+d).split('\0');messages=parts.pop();
@@ -55,7 +64,7 @@ async function attach(target){
     let target=(await list()).find(t=>t.type==='page'&&['chrome://newtab/','chrome://ebb/'].includes(t.url));
     if(!target){throw Error('Start page not found')}
     const api=await attach(target),{run,cmd,snap}=api;
-    const test = {prefs:'prefs',prefsRestart:'prefs',suggest:'suggest',hometabs:'tabs',newtab:'newtab',privacy:'privacy',media:'media'}[mode];
+    const test = {prefs:'prefs',prefsRestart:'prefs',suggest:'suggest',hometabs:'tabs',newtab:'newtab',privacy:'privacy',typing:'typing',media:'media'}[mode];
     if(!test)throw Error('Unknown test');
     await require('./'+test+'.cjs')({call,list,show,wait,attach,api,profile,reopening});
     if(errors.length)throw Error('renderer errors');

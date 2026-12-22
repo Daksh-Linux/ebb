@@ -62,6 +62,8 @@ const defaultSettings=Object.freeze({
   background:'auto',wallpaperChosen:false,light:100,blur:0,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
   showClock:true,showDate:true,military:false,clockFont:'classic',clockSize:'normal',
   showSearch:true,engine:'Google',position:'raised',suggestions:true,onlineSuggestions:false,
+  zeroNetwork:true,suggestionProvider:'',tabSuggestions:true,bookmarkSuggestions:true,
+  historySuggestions:true,popularSuggestions:true,
   tabWidth:'normal',tabAlign:'center',tabPlace:'below',closeMode:'active',tabIcons:true,
   musicButton:true,bookmarkButton:true,forwardButton:true,
   mini:true,miniWave:true,visual:'bars',waveColor:'sunset'
@@ -75,6 +77,14 @@ const choices={
   closeMode:['active','always','hover'],visual:['bars','wave'],
   waveColor:['sunset','aurora','ice','accent']
 };
+function normalizeSuggestions(next){
+  // Older profiles have no provider-specific consent. Never infer it.
+  if(next.zeroNetwork||!next.suggestions||!next.onlineSuggestions||next.suggestionProvider!==next.engine){
+    next.onlineSuggestions=false;
+    next.suggestionProvider='';
+  }
+  return next;
+}
 function readPreferences(){
   const saved=get('settings',{}),next={...defaultSettings};
   for(const [key,value] of Object.entries(defaultSettings)){
@@ -91,7 +101,7 @@ function readPreferences(){
   // Keep previous versions' wallpaper and visualizer selections.
   if(saved.visual===undefined&&get('visual',0)===1)next.visual='wave';
   if(saved.background===undefined&&localStorage.getItem('wall')?.startsWith('"data:image/'))next.background='photo';
-  return next;
+  return normalizeSuggestions(next);
 }
 const systemLight=matchMedia('(prefers-color-scheme: light)');
 let prefs=readPreferences();
@@ -108,7 +118,7 @@ function applyPreferences(next){
   window.dispatchEvent(new CustomEvent('ebbsettings',{detail:before}));
 }
 function savePreferences(patch){
-  const next={...readPreferences(),...patch};
+  const next=normalizeSuggestions({...readPreferences(),...patch});
   if(patch.background!==undefined)next.wallpaperChosen=patch.background!=='auto';
   if(store('settings',next))applyPreferences(next);
 }
